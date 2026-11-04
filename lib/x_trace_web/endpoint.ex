@@ -15,6 +15,19 @@ defmodule XTraceWeb.Endpoint do
     websocket: [connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]
 
+  # The browser-side formatter runs on the Popcorn WASM runtime, whose BEAM heap
+  # is backed by a SharedArrayBuffer. That requires the page (and its
+  # subresources) to be cross-origin isolated, so the document response must
+  # carry these headers. Set them before Plug.Static so the /popcorn/* and
+  # /otp/* wasm/worker/tarball responses get them too.
+  plug :popcorn_cross_origin_isolation
+
+  defp popcorn_cross_origin_isolation(conn, _opts) do
+    conn
+    |> Plug.Conn.put_resp_header("cross-origin-opener-policy", "same-origin")
+    |> Plug.Conn.put_resp_header("cross-origin-embedder-policy", "require-corp")
+  end
+
   # Serve at "/" the static files from "priv/static" directory.
   #
   # You should set gzip to true if you are running phx.digest

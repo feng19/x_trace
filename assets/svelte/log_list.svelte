@@ -12,6 +12,7 @@
     updateLog as idbUpdateLog,
     clearLogs as idbClearLogs,
   } from "./log_idb_store.js";
+  import { formatDetails, formatRecallCli } from "./trace_formatter.js";
   import { cn } from "$lib/utils.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -208,41 +209,65 @@
     dashboardStore.setSelectingMode(false);
   }
 
-  // Details are loaded in batches of up to DETAIL_BATCH_SIZE items: every item
-  // queued during one task is flushed in the next microtask as one request per
-  // chunk. This turns the N per-item round-trips of expand-all into a handful
-  // of requests while keeping each payload bounded.
+  // Detail loads run through a single serial pump so the single-scheduler WASM VM
+  // only ever has one formatter call in flight: fetch one item, await its result,
+  // then start the next — never a synchronous burst (a burst of queued
+  // `genserver.call`s aborts the VM). A per-item failure (VM unavailable or
+  // aborted mid-call) falls back to the server formatter.
   const DETAIL_BATCH_SIZE = 50;
-  let detailBatch = [];
-  let detailBatchScheduled = false;
+  let detailQueue = [];
+  let detailQueueActive = false;
 
   function queueLoadDetails(item) {
     if (!item.trace_info || item._details || item._details_loading) return;
     item._details_loading = true;
-    detailBatch.push(item);
-    if (detailBatchScheduled) return;
-    detailBatchScheduled = true;
-    queueMicrotask(() => {
-      detailBatchScheduled = false;
-      const batch = detailBatch;
-      detailBatch = [];
-      if (batch.length === 0) return;
-      for (let i = 0; i < batch.length; i += DETAIL_BATCH_SIZE) {
-        const chunk = batch.slice(i, i + DETAIL_BATCH_SIZE);
-        live.pushEvent(
-          "format-details",
-          { items: chunk.map((it) => ({ type: it.type, trace_info: it.trace_info })) },
-          ({ results }) => {
-            for (let j = 0; j < chunk.length; j++) {
-              const item = chunk[j];
-              item._details = results?.[j]?.details;
-              item._details_loading = false;
-              idbUpdateLog(item);
-            }
-          }
-        );
+    detailQueue.push(item);
+    pumpDetailQueue();
+  }
+
+  async function pumpDetailQueue() {
+    if (detailQueueActive) return;
+    detailQueueActive = true;
+    try {
+      while (detailQueue.length > 0) {
+        const item = detailQueue.shift();
+        try {
+          item._details = await formatDetails(item.type, item.trace_info);
+          item._details_loading = false;
+          idbUpdateLog(item);
+        } catch (err) {
+          console.warn("[popcorn] format-details failed; using server formatter:", err);
+          // Clear the flag so serverLoadDetails picks the item up (it re-sets it and
+          // clears it again when the server reply lands).
+          item._details_loading = false;
+          serverLoadDetails([item]);
+        }
       }
-    });
+    } finally {
+      detailQueueActive = false;
+    }
+  }
+
+  // Batch-load details on the server formatter. Used as the per-item fallback when
+  // the WASM runtime can't format a term (unavailable / aborted / too large).
+  function serverLoadDetails(items) {
+    const toLoad = items.filter((it) => it.trace_info && !it._details && !it._details_loading);
+    for (let i = 0; i < toLoad.length; i += DETAIL_BATCH_SIZE) {
+      const chunk = toLoad.slice(i, i + DETAIL_BATCH_SIZE);
+      chunk.forEach((it) => { it._details_loading = true; });
+      live.pushEvent(
+        "format-details",
+        { items: chunk.map((it) => ({ type: it.type, trace_info: it.trace_info })) },
+        ({ results }) => {
+          for (let j = 0; j < chunk.length; j++) {
+            const item = chunk[j];
+            item._details = results?.[j]?.details;
+            item._details_loading = false;
+            idbUpdateLog(item);
+          }
+        }
+      );
+    }
   }
 
   function loadDetailsForItem(item) {
@@ -373,6 +398,8 @@
           item._expanded = true;
         }
         expandedTotal++;
+        // Queued into the serial WASM pump (see queueLoadDetails); items the VM
+        // can't format fall back to the server one at a time.
         loadDetailsForItem(item);
       });
       dashboardStore.setExpandedCount(expandedTotal);
@@ -572,7 +599,7 @@
 
   function copyRecallCli(item) {
     if (!item.trace_info) return;
-    live.pushEvent("copy-recall-cli", { trace_info: item.trace_info }, async ({ recall_cli }) => {
+    const handleCopy = async (recall_cli) => {
       const ok = await writeClipboard(recall_cli.trim());
       if (!ok) return;
       recallCopied[item.time] = true;
@@ -580,7 +607,15 @@
       recallCopyTimeout[item.time] = setTimeout(() => {
         delete recallCopied[item.time];
       }, 2000);
-    });
+    };
+    // Format in the browser via the WASM runtime; fall back to the server on error.
+    formatRecallCli(item.trace_info)
+      .then(handleCopy)
+      .catch(() =>
+        live.pushEvent("copy-recall-cli", { trace_info: item.trace_info }, ({ recall_cli }) =>
+          handleCopy(recall_cli)
+        )
+      );
   }
 
   let viewerIdCounter = 0;

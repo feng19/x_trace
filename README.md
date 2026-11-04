@@ -196,6 +196,22 @@ mix assets.build
 mix assets.deploy
 ```
 
+### Browser-side formatter (Popcorn/WASM)
+
+Trace details are pretty-printed in the browser on the Popcorn WASM runtime (the
+`x_trace_fe_formater` project, Popcorn 1.0.1), so the base64 `trace_info` term never round-trips through
+LiveView. The pre-built runtime artifacts (copied from that project's `dist/`, without its demo UI) live in
+`priv/popcorn_runtime/` and are copied into `priv/static/popcorn/` + `priv/static/otp/`
+by `assets.build`/`assets.deploy`. The `XTraceWeb.Endpoint` serves those paths
+(listed in `static_paths/0`) and sets the `Cross-Origin-Opener-Policy` /
+`Cross-Origin-Embedder-Policy` headers the WASM `SharedArrayBuffer` needs.
+
+The WASM runtime does not scale to a long burst of formatter calls (it aborts with
+a WASM `RuntimeError`), so bulk "expand all" detail loading goes through the
+(server) formatter, while interactive single-item loads and "copy recall CLI" use
+the WASM formatter. Anything oversized or unavailable falls back to the server
+formatter per-item.
+
 ## 📦 Build & Release
 
 ### Prerequisites for Building
