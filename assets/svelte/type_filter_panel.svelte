@@ -183,7 +183,7 @@
           <ListFilter class="size-4" aria-hidden="true" />
           {#if hasAnyFilter}
             <span
-              class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-medium text-white"
+              class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-[10px] font-medium text-background"
             >
               {totalFilterCount}
             </span>

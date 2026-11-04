@@ -62,7 +62,7 @@
             href="https://www.erlang.org/doc/apps/kernel/trace.html#function/4"
             target="_blank"
             rel="noopener noreferrer"
-            class="text-xs text-blue-500 hover:underline mt-2 inline-block"
+            class="text-xs text-link hover:underline mt-2 inline-block"
           >
             Erlang Docs: trace:function/4
           </a>
@@ -96,7 +96,7 @@
             href="https://www.erlang.org/doc/apps/kernel/trace.html#process/4"
             target="_blank"
             rel="noopener noreferrer"
-            class="text-xs text-blue-500 hover:underline mt-2 inline-block"
+            class="text-xs text-link hover:underline mt-2 inline-block"
           >
             Erlang Docs: trace:process/4
           </a>

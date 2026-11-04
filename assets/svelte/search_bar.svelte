@@ -166,7 +166,7 @@
         onclick={() => live.pushEvent("stop-trace", {})}
         variant="ghost"
         size="icon"
-        class="size-9 text-red-600 shrink-0"
+        class="size-9 text-danger shrink-0"
         disabled={stopTraceItem.disabled}
       >
         <SquareX class="size-4" aria-hidden="true" />
@@ -184,7 +184,7 @@
         onclick={() => live.pushEvent("start-trace", {})}
         variant="ghost"
         size="icon"
-        class="size-9 text-red-600 shrink-0"
+        class="size-9 text-danger shrink-0"
         disabled={startTraceItem.disabled}
       >
         <Play class="size-4" aria-hidden="true" />
@@ -208,7 +208,7 @@
     onfocus={onSearchFocus}
     onblur={onSearchBlur}
     disabled={settingMode}
-    class="pr-20 transition-all duration-200 {searchFocused ? 'ring-2 ring-blue-500 border-blue-500 shadow-[0_0_0_3px_rgba(59,130,246,0.15)]' : ''} {hasSearchQuery ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-950/20 dark:border-blue-700' : ''}"
+    class="pr-28 pointer-coarse:pr-40 transition-colors duration-200 {searchFocused ? 'ring-2 ring-selection-strong border-selection-strong' : ''} {hasSearchQuery ? 'border-selection-border bg-selection/50' : ''}"
   />
   <div class="absolute right-1 flex items-center gap-0.5">
     {#if hasSearchQuery}
@@ -219,7 +219,9 @@
     <Tooltip.Root openDelay={0}>
       <Tooltip.Trigger>
         <button
-          class="inline-flex items-center justify-center rounded-sm size-6 transition-colors
+          type="button" aria-label="Match case" aria-pressed={searchCaseSensitive}
+          class="inline-flex items-center justify-center rounded-sm size-7 pointer-coarse:size-9 transition-colors
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
             disabled:pointer-events-none disabled:opacity-40
             {searchCaseSensitive
               ? 'bg-primary text-primary-foreground'
@@ -238,7 +240,8 @@
       <Tooltip.Root openDelay={0}>
         <Tooltip.Trigger>
           <button
-            class="inline-flex items-center justify-center rounded-sm size-6 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:pointer-events-none disabled:opacity-40"
+            type="button" aria-label="Previous match"
+            class="inline-flex items-center justify-center rounded-sm size-7 pointer-coarse:size-9 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
             onclick={() => filterStore.searchPrev()}
             disabled={settingMode}
           >
@@ -252,7 +255,8 @@
       <Tooltip.Root openDelay={0}>
         <Tooltip.Trigger>
           <button
-            class="inline-flex items-center justify-center rounded-sm size-6 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:pointer-events-none disabled:opacity-40"
+            type="button" aria-label="Next match"
+            class="inline-flex items-center justify-center rounded-sm size-7 pointer-coarse:size-9 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
             onclick={() => filterStore.searchNext()}
             disabled={settingMode}
           >
@@ -266,7 +270,8 @@
       <Tooltip.Root openDelay={0}>
         <Tooltip.Trigger>
           <button
-            class="inline-flex items-center justify-center rounded-sm size-6 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:pointer-events-none disabled:opacity-40"
+            type="button" aria-label="Clear search"
+            class="inline-flex items-center justify-center rounded-sm size-7 pointer-coarse:size-9 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
             onclick={clearSearch}
             disabled={settingMode}
           >
@@ -317,7 +322,7 @@
           step="1"
           value={foldLevel}
           oninput={onFoldLevelSlider}
-          class="flex-1 h-2 accent-blue-600 cursor-pointer"
+          class="flex-1 h-2 accent-selection-strong cursor-pointer"
         />
         <input
           type="number"

@@ -3,6 +3,7 @@
   import { Badge } from "$lib/components/ui/badge/index.js";
   import { toast } from "svelte-sonner";
   import { slide, fade } from 'svelte/transition';
+  import { dur } from './motion.js';
   import { Monitor, CircleDot } from "@lucide/svelte/icons";
 
   let { live, nodeList = [], selectedNode = $bindable("") } = $props();
@@ -34,7 +35,7 @@
 
 {#if nodeList.length > 1}
 {#key nodeList.join(",")}
-<div in:fade={{ duration: 150 }}>
+<div in:fade={{ duration: dur(150) }}>
   <Select.Root type="single" value={selectedNode ?? ""} onValueChange={onSwitchNode}>
     <Select.Trigger
       class="w-full h-11 gap-2 px-4 py-2.5 truncate rounded-lg border-border/60 hover:border-border transition-colors"
@@ -46,7 +47,7 @@
         <span class="truncate text-sm font-medium">{selectedNode}</span>
         <Badge variant="secondary" class="ml-auto shrink-0 tabular-nums text-[10px] px-1.5 h-4">
           {#key nodeList.length}
-          <span in:slide>{nodeList.length}</span>
+          <span in:slide={{ duration: dur(200) }}>{nodeList.length}</span>
           {/key}
         </Badge>
       </div>
@@ -56,7 +57,7 @@
         {#each nodeList as node}
         <Select.Item value={node} label={node} class="px-3 py-2">
           <span class="flex items-center gap-2.5">
-            <CircleDot class="size-3.5 {node === selectedNode ? 'text-emerald-500' : 'text-muted-foreground/40'}" />
+            <CircleDot class="size-3.5 {node === selectedNode ? 'text-success' : 'text-muted-foreground/40'}" />
             <span class="truncate">{node}</span>
           </span>
         </Select.Item>

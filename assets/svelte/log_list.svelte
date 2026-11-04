@@ -14,10 +14,10 @@
   } from "./log_idb_store.js";
   import { formatDetails, formatRecallCli } from "./trace_formatter.js";
   import { cn } from "$lib/utils.js";
-  import * as Tooltip from "$lib/components/ui/tooltip/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
-  import { fade, blur, slide } from "svelte/transition";
-  import { Copy, Check, Play, Terminal, Download, Trash2, X, ListFilter } from "@lucide/svelte/icons";
+  import { fade, slide } from "svelte/transition";
+  import { dur } from "./motion.js";
+  import { Copy, Check, Play, Terminal, Download, Trash2, X, ListFilter, Hash } from "@lucide/svelte/icons";
   import { Checkbox } from "$lib/components/ui/checkbox";
   import ElixirDataViewer from "../vendor/elixir-data-viewer";
   import StringInspectDialog from "$lib/components/string_inspect_dialog.svelte";
@@ -494,15 +494,8 @@
     return time + "." + ms;
   }
 
-  const PID_COLORS = [
-    '#dc2626', // red
-    '#16a34a', // green
-    '#2563eb', // blue
-    '#d97706', // amber
-    '#9333ea', // purple
-    '#0891b2', // cyan
-    '#db2777', // pink
-  ];
+  // Palette lives in app.css (--pid-1..7) so each color is tuned per theme.
+  const PID_COLOR_COUNT = 7;
 
   function hashString(str) {
     let hash = 0;
@@ -515,7 +508,7 @@
 
   function pid_color(pid) {
     if (!pid) return 'inherit';
-    return PID_COLORS[hashString(pid) % PID_COLORS.length];
+    return `var(--pid-${(hashString(pid) % PID_COLOR_COUNT) + 1})`;
   }
 
   // Context menu state for right-click on PID
@@ -547,20 +540,20 @@
     }
   }
 
-  let pidCopied = $state({});
-  let pidCopyTimeouts = {};
-  let pidTooltipOpen = $state({});
-
-  function copyPid(e, key, pid) {
+  function copyPid(e, pid) {
     e.stopPropagation();
+    if (!pid) return;
     navigator.clipboard.writeText(pid);
-    pidCopied[key] = true;
-    pidTooltipOpen[key] = true;
-    clearTimeout(pidCopyTimeouts[key]);
-    pidCopyTimeouts[key] = setTimeout(() => {
-      delete pidCopied[key];
-      pidTooltipOpen[key] = false;
-    }, 1500);
+    toast.success("PID copied");
+  }
+
+  function filterPid(e, pid) {
+    e.stopPropagation();
+    if (pid) filterStore.addFilterPid(pid);
+  }
+
+  function focusOnMount(node) {
+    node.querySelector("button")?.focus();
   }
 
   let copied = $state(false);
@@ -679,12 +672,12 @@
 
 <div class="grid grid-cols-1 relative z-0">
   {#if selectingMode}
-    <div class="sticky top-[53px] z-40 bg-blue-50 dark:bg-blue-950/50 border-b border-blue-200 dark:border-blue-800 px-3 py-2 flex items-center gap-3">
-      <span class="text-sm font-medium text-blue-700 dark:text-blue-300">
+    <div class="sticky top-[var(--header-h)] z-40 bg-selection border-b border-selection-border px-3 py-2 flex items-center gap-3">
+      <span class="text-sm font-medium text-selection-foreground">
         {selectedCount} selected
       </span>
       <button
-        class="text-xs px-2 py-1 rounded hover:bg-blue-100 dark:hover:bg-blue-900 text-blue-600 dark:text-blue-400"
+        class="text-xs px-2 py-1.5 rounded text-selection-foreground hover:bg-selection-border/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onclick={allVisibleSelected ? deselectAll : selectAll}
       >
         {allVisibleSelected ? "Deselect All" : "Select All"}
@@ -710,7 +703,7 @@
     {#each visibleItems as item (item.time)}
       {#if isSeparator(item)}
         <!-- run boundary: logs above belong to a previous trace run -->
-        <div in:fade class="px-2 py-2 select-none" aria-hidden="true">
+        <div in:fade={{ duration: dur(150) }} class="px-2 py-2 select-none" aria-hidden="true">
           <svg class="h-2 w-full text-muted-foreground/60">
             <defs>
               <pattern id="run-sep-{item.time}" width="12" height="8" patternUnits="userSpaceOnUse">
@@ -722,104 +715,96 @@
         </div>
       {:else if isMarker(item)}
         <!-- manual marker dropped by the user while tracing -->
-        <div in:fade class="px-2 py-2 select-none" aria-hidden="true">
-          <div class="h-0.5 w-full rounded-full bg-green-600/80 dark:bg-green-500/80"></div>
+        <div in:fade={{ duration: dur(150) }} class="px-2 py-2 select-none" aria-hidden="true">
+          <div class="h-0.5 w-full rounded-full bg-success/80"></div>
         </div>
       {:else}
-        <div in:fade out:blur data-log-time={item.time}>
-          <button
+        {@const rowSelected = selectingMode ? selectedLogTimes.has(item.time) : $dashboardStore.selected === item.time}
+        <div class="log-row" in:fade={{ duration: dur(150) }} data-log-time={item.time}>
+          <div
             class={cn(
-              "group w-full rounded-md py-1.5 px-2 text-left text-sm transition-all relative",
-              selectingMode && selectedLogTimes.has(item.time)
-                ? "bg-blue-100 border border-blue-300 dark:bg-blue-950 dark:border-blue-700"
-                : !selectingMode && $dashboardStore.selected === item.time
-                  ? "bg-blue-100 border border-blue-300 dark:bg-blue-950 dark:border-blue-700"
-                  : "hover:bg-accent"
+              "group relative w-full rounded-md border text-sm transition-colors",
+              rowSelected ? "bg-selection border-selection-border" : "border-transparent hover:bg-accent"
             )}
-            onclick={(e) => selectingMode ? toggleSelectItem(e, item) : toggleLog(item)}
           >
-            <div class="flex items-start gap-2">
-              {#if selectingMode}
-                <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-                <span role="presentation" class="shrink-0 mt-0.5 flex items-center" onclick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    checked={selectedLogTimes.has(item.time)}
-                    onCheckedChange={() => dashboardStore.toggleLogSelection(item.time)}
-                  />
-                </span>
-              {/if}
-              <Tooltip.Root openDelay={200}>
-                <Tooltip.Trigger>
-                  <span
-                    class="shrink-0 mt-1.5 inline-block size-2.5 rounded-full {getDotClass(item.type)}"
-                  ></span>
-                </Tooltip.Trigger>
-                <Tooltip.Content side="top" class="text-xs px-2 py-1">
-                  {item.type}
-                </Tooltip.Content>
-              </Tooltip.Root>
-              <div class={cn(
-                "text-muted-foreground text-sm",
-                selectingMode ? "line-clamp-2" : (item._expanded ? "" : "line-clamp-4")
-              )}>
-                {format_log_time(item)}{" "}<Tooltip.Root open={pidTooltipOpen[item.time] ?? false} onOpenChange={(v) => { pidTooltipOpen[item.time] = v; }} openDelay={200}>
-                  <Tooltip.Trigger>
-                    <span
-                      role="button"
-                      tabindex="-1"
-                      class="cursor-pointer font-semibold hover:underline inline-flex items-center"
-                      style="color: {pid_color(item.pid)}"
-                      onclick={(e) => { if (!selectingMode) copyPid(e, item.time, item.pid); }}
-                      oncontextmenu={(e) => showContextMenu(e, item.pid)}
-                      onkeydown={(e) => { if (!selectingMode && (e.key === 'Enter' || e.key === ' ')) copyPid(e, item.time, item.pid); }}
-                    >{item.pid}</span>
-                  </Tooltip.Trigger>
-                  <Tooltip.Content side="top" class="text-xs px-2 py-1">
-                    {#if pidCopied[item.time]}
-                      <span class="text-green-500">Copied!</span>
-                    {:else}
-                      Click to copy PID
-                    {/if}
-                  </Tooltip.Content>
-                </Tooltip.Root>{" "}{item.content}
+            {#if selectingMode}
+              <div class="absolute left-2 top-2 flex items-center">
+                <Checkbox
+                  aria-label="Select log"
+                  checked={selectedLogTimes.has(item.time)}
+                  onCheckedChange={() => dashboardStore.toggleLogSelection(item.time)}
+                />
               </div>
-            </div>
+            {/if}
+            <button
+              type="button"
+              class={cn(
+                "w-full rounded-md py-1.5 px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                selectingMode && "pl-8"
+              )}
+              aria-expanded={selectingMode ? undefined : !!item._expanded}
+              aria-pressed={selectingMode ? selectedLogTimes.has(item.time) : undefined}
+              onclick={(e) => selectingMode ? toggleSelectItem(e, item) : toggleLog(item)}
+            >
+              <div class="flex items-start gap-2">
+                <span
+                  role="img"
+                  aria-label={item.type}
+                  title={item.type}
+                  class="shrink-0 mt-1.5 inline-block size-2.5 rounded-full {getDotClass(item.type)}"
+                ></span>
+                <div class={cn(
+                  "text-muted-foreground text-sm",
+                  selectingMode ? "line-clamp-2" : (item._expanded ? "" : "line-clamp-4")
+                )}>
+                  {format_log_time(item)}{" "}<!-- svelte-ignore a11y_click_events_have_key_events --><span
+                    role="presentation"
+                    class="cursor-pointer font-semibold hover:underline"
+                    style="color: {pid_color(item.pid)}"
+                    title="Click to copy PID, right-click to filter"
+                    onclick={(e) => { if (!selectingMode) copyPid(e, item.pid); }}
+                    oncontextmenu={(e) => showContextMenu(e, item.pid)}
+                  >{item.pid}</span>{" "}{item.content}
+                </div>
+              </div>
+            </button>
             {#if !selectingMode}
               <div class={cn(
-                "absolute right-1 top-1 flex items-center gap-0.5 transition-opacity",
-                $dashboardStore.selected === item.time ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                "absolute right-1 top-1 flex items-center gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100",
+                $dashboardStore.selected === item.time ? "opacity-100" : "opacity-0"
               )}>
-                {#if item.type === "call" && item.trace_info}
-                  <Tooltip.Root openDelay={200}>
-                    <Tooltip.Trigger>
-                      <Button variant="ghost" size="icon" class="h-7 w-7" onclick={(e) => { e.stopPropagation(); copyRecallCli(item); }}>
-                        {#if recallCopied[item.time]}
-                          <Check class="size-3.5 text-green-500" />
-                        {:else}
-                          <Terminal class="size-3.5" />
-                        {/if}
-                      </Button>
-                    </Tooltip.Trigger>
-                    <Tooltip.Content side="top" class="text-xs px-2 py-1">
-                      Copy Recall CLI
-                    </Tooltip.Content>
-                  </Tooltip.Root>
+                {#if item.pid}
+                  <Button variant="ghost" size="icon" class="size-8" aria-label="Copy PID" title="Copy PID" onclick={(e) => copyPid(e, item.pid)}>
+                    <Hash class="size-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button variant="ghost" size="icon" class="size-8" aria-label="Filter by this PID" title="Filter by this PID" onclick={(e) => filterPid(e, item.pid)}>
+                    <ListFilter class="size-3.5" aria-hidden="true" />
+                  </Button>
                 {/if}
-                <Button variant="ghost" size="icon" class="h-7 w-7" onclick={(e) => { e.stopPropagation(); copyContent(item.content); }}>
+                {#if item.type === "call" && item.trace_info}
+                  <Button variant="ghost" size="icon" class="size-8" aria-label="Copy Recall CLI" title="Copy Recall CLI" onclick={(e) => { e.stopPropagation(); copyRecallCli(item); }}>
+                    {#if recallCopied[item.time]}
+                      <Check class="size-3.5 text-success" aria-hidden="true" />
+                    {:else}
+                      <Terminal class="size-3.5" aria-hidden="true" />
+                    {/if}
+                  </Button>
+                {/if}
+                <Button variant="ghost" size="icon" class="size-8" aria-label="Copy log" title="Copy log" onclick={(e) => { e.stopPropagation(); copyContent(item.content); }}>
                   {#if copied}
-                    <Check class="size-3.5 text-green-500" />
+                    <Check class="size-3.5 text-success" aria-hidden="true" />
                   {:else}
-                    <Copy class="size-3.5" />
+                    <Copy class="size-3.5" aria-hidden="true" />
                   {/if}
                 </Button>
               </div>
             {/if}
-          </button>
+          </div>
           {#if !selectingMode && item._expanded && !(item.type === "io" && !$filterStore.showDetailsTime)}
-            <div transition:slide={{ duration: 200 }} class={cn(
+            <div transition:slide={{ duration: dur(200) }} class={cn(
               "rounded-b-md px-3 pt-1.5 pb-2 -mt-0.5 ml-2 mr-2",
               $dashboardStore.selected === item.time
-                ? "border border-t-0 border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/30"
+                ? "border border-t-0 border-selection-border bg-selection/50"
                 : "bg-muted/30"
             )}>
               {#if $filterStore.showDetailsTime || ($filterStore.showDetailsPid && item.pid)}
@@ -847,7 +832,7 @@
     <div id="last-log-container"></div>
 
     {#if !isTracing && items.length > 0}
-      <div class="flex items-center gap-3 ml-4 p-2" transition:fade>
+      <div class="flex items-center gap-3 ml-4 p-2" transition:fade={{ duration: dur(150) }}>
         <Button
           variant="outline"
           class="gap-2"
@@ -866,7 +851,7 @@
         </Button>
         <Button
           variant="outline"
-          class="gap-2 text-red-600 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
+          class="gap-2 text-danger hover:text-danger/80"
           onclick={() => window.dispatchEvent(new CustomEvent("x:clear-logs"))}
         >
           <Trash2 class="size-4" />
@@ -874,7 +859,7 @@
         </Button>
         <Button
           variant="outline"
-          class="gap-2 text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+          class="gap-2 text-success hover:text-success/80"
           onclick={() => live.pushEvent("start-trace", {})}
         >
           <Play class="size-4" />
@@ -895,13 +880,16 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div
     role="menu"
+    aria-label="PID actions"
     tabindex="-1"
-    class="fixed z-50 min-w-[160px] rounded-md border bg-popover p-1 shadow-md"
+    use:focusOnMount
+    class="fixed z-50 min-w-40 rounded-md border bg-popover p-1 shadow-md"
     style="left: {contextMenu.x}px; top: {contextMenu.y}px;"
     onclick={(e) => e.stopPropagation()}
   >
     <button
-      class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground transition-colors"
+      role="menuitem"
+      class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none transition-colors"
       onclick={filterByPid}
     >
       <ListFilter class="size-3.5" />

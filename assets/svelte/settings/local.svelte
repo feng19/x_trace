@@ -43,8 +43,8 @@
         class={cn(
           "group relative flex flex-col max-h-64 overflow-hidden rounded-lg border bg-card p-3 shadow-sm transition-all hover:shadow-md",
           $settingsLocalStorage.selected === item.id
-            ? "border-blue-400 dark:border-blue-600 ring-1 ring-blue-200 dark:ring-blue-800"
-            : "hover:border-blue-300 dark:hover:border-blue-700"
+            ? "border-selection-strong ring-1 ring-selection-border"
+            : "hover:border-selection-border"
         )}
       >
         <!-- Action buttons in top-right (visible on hover) -->
@@ -66,7 +66,7 @@
         </div>
 
         {#if item.name}
-          <div class="font-semibold text-sm text-blue-700 dark:text-blue-400 truncate pr-14">{item.name}</div>
+          <div class="font-semibold text-sm text-selection-foreground truncate pr-14">{item.name}</div>
         {/if}
         {#if item.saved_at}
           <div class="text-xs text-muted-foreground mt-0.5">
@@ -86,7 +86,7 @@
         <Button
           variant="outline"
           size="sm"
-          class="w-full mt-2 h-10 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950 border-blue-200 dark:border-blue-800"
+          class="w-full mt-2 h-10 text-xs text-selection-foreground hover:bg-selection border-selection-border"
           onclick={() => apply(item)}
         >
           <CirclePlay class="size-3.5 mr-1" />

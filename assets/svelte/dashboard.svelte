@@ -1,6 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { fly } from "svelte/transition";
+  import { dist } from "./motion.js";
   import { dashboardStore } from "./d_store.js";
   import { connectionStore } from "./connection_store.js";
   import { settingsLocalStorage } from "./settings_local_storage.js";
@@ -83,12 +84,12 @@
   let startTraceItem = $derived({
     show: op_status.start_trace !== "hidden",
     disabled: !op_status.start_trace,
-    btn_class: op_status.start_trace ? "text-red-600" : "",
+    btn_class: op_status.start_trace ? "text-danger" : "",
   });
   let stopTraceItem = $derived({
     show: op_status.stop_trace !== "hidden",
     disabled: !op_status.stop_trace,
-    btn_class: op_status.stop_trace ? "text-red-600" : "",
+    btn_class: op_status.stop_trace ? "text-danger" : "",
   });
   let isTracing = $derived(op_status?.stop_trace === true);
   $effect(() => {
@@ -209,7 +210,7 @@
       minSize={15}
       maxSize={45}
     >
-      <ScrollArea class="h-screen overflow-y-auto overscroll-y-auto px-1">
+      <ScrollArea class="h-dvh overflow-y-auto overscroll-y-auto px-1">
         <InfoPanel {live} {node_info} {trace_settings} />
 
         <div class="p-2 space-y-2">
@@ -246,11 +247,11 @@
   <Resizable.Pane defaultSize={showLeftPanel ? defaultLayout[1] : 100} minSize={30}>
     <ScrollArea
       id="logs-container-s"
-      class="h-screen overflow-y-auto overscroll-y-auto grid grid-cols-1"
+      class="h-dvh overflow-y-auto overscroll-y-auto grid grid-cols-1"
       bind:viewportRef={logsViewportRef}
     >
       <div class="sticky top-0 z-50 bg-background">
-        <div class="px-2 h-[52px] flex items-center gap-1">
+        <div class="px-2 h-[calc(var(--header-h)-1px)] flex items-center gap-1">
           <Tooltip.Root openDelay={0}>
             <Tooltip.Trigger>
               <Button
@@ -323,7 +324,7 @@
       />
       {#if showScrollToBottom && !$dashboardStore.setting_mode}
         <div class="sticky bottom-4 z-40 flex justify-end pr-4 pointer-events-none">
-          <div transition:fly={{ y: 20, duration: 200 }}>
+          <div transition:fly={{ y: dist(20), duration: 200 }}>
             <Button
               variant="outline"
               size="icon"
@@ -343,13 +344,13 @@
 <!-- Bottom-left floating button: drop a green divider line into the log stream.
      Only while tracing (the left panel is always closed then, so it can't overlap). -->
 {#if isTracing}
-  <div class="fixed bottom-4 left-4 z-40" transition:fly={{ y: 20, duration: 200 }}>
+  <div class="fixed bottom-4 left-4 z-40" transition:fly={{ y: dist(20), duration: 200 }}>
     <Tooltip.Root openDelay={0}>
       <Tooltip.Trigger>
         <Button
           variant="outline"
           size="icon"
-          class="size-9 rounded-full shadow-lg bg-background/90 backdrop-blur-sm hover:bg-accent text-green-600 dark:text-green-500"
+          class="size-9 rounded-full shadow-lg bg-background/90 backdrop-blur-sm hover:bg-accent text-success"
           onclick={() => window.dispatchEvent(new CustomEvent("x:add-marker"))}
         >
           <SeparatorHorizontal class="size-4" />

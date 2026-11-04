@@ -110,7 +110,7 @@
           <SlidersHorizontal class="size-4" aria-hidden="true" />
           {#if hasFilter}
             <span
-              class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-medium text-white"
+              class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-selection-strong px-1 text-[10px] font-medium text-white"
             >
               {filterCount}
             </span>

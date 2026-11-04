@@ -4,8 +4,8 @@
  */
 export const TYPE_DOT_COLORS = {
   call:          "bg-blue-600 dark:bg-blue-800",
-  return_to:     "bg-blue-300 dark:bg-blue-600",
-  return_from:   "bg-cyan-400 dark:bg-cyan-200",
+  return_to:     "bg-sky-400 dark:bg-sky-500",
+  return_from:   "bg-cyan-700 dark:bg-cyan-300",
   exception_from:"bg-red-600 dark:bg-red-800",
   send:          "bg-violet-500 dark:bg-violet-400",
   send_to_non_existing_process: "bg-violet-300 dark:bg-violet-600",

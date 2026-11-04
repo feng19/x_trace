@@ -102,7 +102,7 @@
         {/if}
         <InfoHover class="w-96">
           <div class="space-y-2 text-sm">
-            <p>A <a href="https://www.erlang.org/doc/apps/erts/match_spec.html#grammar" target="_blank" rel="noopener noreferrer" class="underline text-blue-500 hover:text-blue-700">match specification</a> used in tracing.</p>
+            <p>A <a href="https://www.erlang.org/doc/apps/erts/match_spec.html#grammar" target="_blank" rel="noopener noreferrer" class="underline text-link hover:text-link/80">match specification</a> used in tracing.</p>
             <div>
               <p><strong>return_trace</strong> — Causes a <code class="text-xs bg-muted px-1 rounded">return_from</code> trace message to be sent upon return from the current function. Can only be used in the MatchBody part when tracing. If the process trace flag <code class="text-xs bg-muted px-1 rounded">silent</code> is active, the message is inhibited.</p>
               <p class="mt-1 text-yellow-600 dark:text-yellow-400 text-xs">⚠️ If the traced function is tail-recursive, this destroys that property. On a perpetual server process, it can only be active for a limited period of time, or the emulator will eventually use all memory and crash.</p>

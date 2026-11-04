@@ -20,7 +20,7 @@
       {#if name || savedAt}
         <Dialog.Description>
           {#if name}
-            <span class="font-semibold text-blue-700 dark:text-blue-400">{name}</span>
+            <span class="font-semibold text-selection-foreground">{name}</span>
           {/if}
           {#if savedAt}
             <span class="text-muted-foreground ml-2">Saved: {new Date(savedAt).toLocaleString()}</span>

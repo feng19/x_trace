@@ -141,7 +141,7 @@
       </div>
       <Button
         variant="outline"
-        class="w-full flex items-center justify-center gap-1.5 text-xs sm:text-sm h-10 {startEnabled ? 'text-red-600 dark:text-red-400' : ''}"
+        class="w-full flex items-center justify-center gap-1.5 text-xs sm:text-sm h-10 {startEnabled ? 'text-danger' : ''}"
         disabled={!startEnabled}
         onclick={() => {
           dashboardStore.setSettingMode(false);

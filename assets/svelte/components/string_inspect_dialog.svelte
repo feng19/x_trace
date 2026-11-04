@@ -479,7 +479,7 @@
           onclick={() => copyToClipboard(currentCopyText)}
         >
           {#if copied}
-            <Check class="size-4 text-green-500" />
+            <Check class="size-4 text-success" />
           {:else}
             <Copy class="size-4" />
           {/if}
@@ -573,25 +573,17 @@
   }
   :global(.code-copy-btn.copied) {
     opacity: 1;
-    color: #22c55e;
+    color: hsl(var(--success));
   }
 
   :global(mark.search-highlight) {
-    background-color: #fbbf24;
-    color: inherit;
+    background-color: var(--highlight);
+    color: var(--highlight-foreground);
     border-radius: 2px;
     padding: 0;
   }
-  :global(.dark mark.search-highlight) {
-    background-color: #b45309;
-    color: inherit;
-  }
   :global(mark.search-highlight-current) {
-    background-color: #f97316;
-    color: white;
-  }
-  :global(.dark mark.search-highlight-current) {
-    background-color: #ea580c;
-    color: white;
+    background-color: var(--highlight-current);
+    color: var(--highlight-current-foreground);
   }
 </style>

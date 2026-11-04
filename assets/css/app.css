@@ -36,6 +36,15 @@
   --color-accent: hsl(var(--accent));
   --color-accent-foreground: hsl(var(--accent-foreground));
 
+  --color-selection: hsl(var(--selection));
+  --color-selection-foreground: hsl(var(--selection-foreground));
+  --color-selection-border: hsl(var(--selection-border));
+  --color-selection-strong: hsl(var(--selection-strong));
+  --color-success: hsl(var(--success));
+  --color-warning: hsl(var(--warning));
+  --color-danger: hsl(var(--danger));
+  --color-link: hsl(var(--link));
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -44,6 +53,7 @@
 
 @layer base {
   :root {
+    --header-h: 3.3125rem; /* 52px toolbar + 1px separator */
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
 
@@ -71,7 +81,31 @@
     --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --ring: 222.2 84% 4.9%;
+    --ring: 221 83% 45%; /* focus = selection blue, >=3:1 on --background */
+
+    /* Semantic state colors (all >= 4.5:1 as text on --background) */
+    --selection: 214 100% 96%;
+    --selection-foreground: 224 76% 36%;
+    --selection-border: 213 90% 82%;
+    --selection-strong: 221 83% 45%;
+    --success: 142 72% 25%;
+    --warning: 21 90% 38%;
+    --danger: 0 72% 45%;
+    --link: 221 83% 43%;
+
+    --highlight: #fbbf24;
+    --highlight-foreground: #1c1917;
+    --highlight-current: #c2410c;
+    --highlight-current-foreground: #ffffff;
+
+    /* Per-PID text colors */
+    --pid-1: #dc2626;
+    --pid-2: #15803d;
+    --pid-3: #2563eb;
+    --pid-4: #b45309;
+    --pid-5: #9333ea;
+    --pid-6: #0e7490;
+    --pid-7: #db2777;
 
     --radius: 0.5rem;
   }
@@ -104,7 +138,29 @@
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --ring: hsl(212.7, 26.8%, 83.9%);
+    --ring: 213 94% 68%;
+
+    --selection: 224 55% 17%;
+    --selection-foreground: 213 94% 80%;
+    --selection-border: 224 55% 32%;
+    --selection-strong: 221 83% 53%;
+    --success: 142 69% 58%;
+    --warning: 24 94% 59%;
+    --danger: 0 91% 71%;
+    --link: 213 94% 68%;
+
+    --highlight: #b45309;
+    --highlight-foreground: #ffffff;
+    --highlight-current: #c2410c;
+    --highlight-current-foreground: #ffffff;
+
+    --pid-1: #f87171;
+    --pid-2: #4ade80;
+    --pid-3: #60a5fa;
+    --pid-4: #fbbf24;
+    --pid-5: #c084fc;
+    --pid-6: #22d3ee;
+    --pid-7: #f472b6;
   }
 }
 
@@ -120,25 +176,6 @@
 /* Tailwind Typography prose overrides for design-system integration */
 @layer components {
   .prose {
-    --tw-prose-body: hsl(var(--foreground));
-    --tw-prose-headings: hsl(var(--foreground));
-    --tw-prose-lead: hsl(var(--muted-foreground));
-    --tw-prose-links: hsl(var(--primary));
-    --tw-prose-bold: hsl(var(--foreground));
-    --tw-prose-counters: hsl(var(--muted-foreground));
-    --tw-prose-bullets: hsl(var(--muted-foreground));
-    --tw-prose-hr: hsl(var(--border));
-    --tw-prose-quotes: hsl(var(--foreground));
-    --tw-prose-quote-borders: hsl(var(--border));
-    --tw-prose-captions: hsl(var(--muted-foreground));
-    --tw-prose-code: hsl(var(--foreground));
-    --tw-prose-pre-code: hsl(var(--foreground));
-    --tw-prose-pre-bg: hsl(var(--muted));
-    --tw-prose-th-borders: hsl(var(--border));
-    --tw-prose-td-borders: hsl(var(--border));
-  }
-
-  .dark .prose {
     --tw-prose-body: hsl(var(--foreground));
     --tw-prose-headings: hsl(var(--foreground));
     --tw-prose-lead: hsl(var(--muted-foreground));
@@ -198,4 +235,19 @@
   .prose :where(hr):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
     @apply border-border;
   }
+}
+
+/* Motion: spinners keep running (they signal loading) but slow down. Enter/exit
+   transitions are handled in JS via $lib motion helpers, which drop movement and
+   keep the opacity change. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation-duration: 2.5s;
+  }
+}
+
+/* Long log lists: let the browser skip rendering off-screen rows. */
+.log-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2.25rem;
 }
